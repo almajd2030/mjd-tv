@@ -5,7 +5,7 @@ import * as store from './store.js';
 import { player, enterFullscreen, exitFullscreen, isFullscreen } from './player.js';
 import { initWorldMap, worldMapSize } from './map.js';
 import { loadGuide, nowNext } from './epg.js';
-import { esc, debounce, toast, channelRow, emptyState, skeletonRows, logoSrc, flagImg, flagEmoji, hhmm, qualityLabel } from './ui.js';
+import { esc, debounce, toast, channelRow, emptyState, skeletonRows, logoSrc, flagImg, flagEmoji, hhmm } from './ui.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
