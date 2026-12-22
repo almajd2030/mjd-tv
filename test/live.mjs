@@ -1,5 +1,5 @@
 import puppeteer from 'puppeteer-core';
-const BASE = 'https://almajd2030.github.io/mjd-tv/';
+const BASE = 'https://almajd2030.github.io/mjd-tv/?v=' + Date.now();
 const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new',
   args: ['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
 const page = await browser.newPage();
