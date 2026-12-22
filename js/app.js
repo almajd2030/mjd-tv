@@ -130,7 +130,7 @@ function wireSearch() {
   input.addEventListener('input', run);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
   $('#search-clear').addEventListener('click', () => { input.value = ''; run(); input.focus(); });
-  box.innerHTML = emptyState('🔎', 'اكتب اسم قناة', 'مثلاء: الجزيرة، BBC، MBC، Rotana');
+  box.innerHTML = emptyState('🔎', 'اكتب اسم قناة', 'مثلًا: الجزيرة، BBC، MBC، Rotana');
 }
 
 /* ============ الخريطة ============ */
@@ -353,6 +353,18 @@ async function boot() {
   if (state.tab === 'recents') renderRecents();
   const m = /^#country=([A-Z]{2})$/.exec(location.hash);
   if (m) openCountry(m[1]);
+  const qs = new URLSearchParams(location.search);
+  const testId = qs.get('play');
+  if (testId) {
+    const ch = state.data.channels.find((c) => c.id === testId) || state.data.channels[0];
+    if (ch) {
+      window.addEventListener('player:status', (ev) => {
+        const v = player.video;
+        document.title = 'T:' + (ev.detail || {}).state + '|rs=' + v.readyState + '|ns=' + v.networkState + '|err=' + (v.error ? v.error.code : 0) + '|' + ch.name;
+      });
+      openPlayer(ch, state.data.byCountry.get(ch.code));
+    }
+  }
 }
 
 window.MJDApp = { openCountry, showTab, state };

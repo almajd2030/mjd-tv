@@ -16,7 +16,7 @@ export function toast(message, kind = 'info') {
   toast._t = setTimeout(() => { el.className = 'toast'; }, 3600);
 }
 export function logoSrc(ch) {
-  const g = ch && ch.g;
+  const g = ch && ch.logo;
   return g && /^https?:\/\//i.test(g) ? g : FALLBACK_LOGO;
 }
 export function flagEmoji(code) {
@@ -32,26 +32,26 @@ export function flagImg(code, cls = 'flag') {
 export function channelMeta(ch) {
   const bits = [];
   if (ch.h) bits.push(qualityLabel(ch.h));
-  if (ch.k && ch.k.length) bits.push(catAr(ch.k[0]));
+  if (ch.cats && ch.cats.length) bits.push(catAr(ch.cats[0]));
   return bits.join(' · ');
 }
 const ONERR = "this.onerror=null;this.src='" + FALLBACK_LOGO + "'";
 export function channelRow(ch, { showCountry = false, active = false, fav = false } = {}) {
   const tags = [];
   if (ch.h) tags.push(`<span class="tag q">${qualityLabel(ch.h)}</span>`);
-  if (ch.k && ch.k.length) tags.push(`<span class="tag">${esc(catAr(ch.k[0]))}</span>`);
-  if (ch.s === 'http') tags.push('<span class="tag http">تشغيل في التطبيق</span>');
-  if (showCountry) tags.push(`<span class="tag country">${esc(countryName(ch.c))}</span>`);
+  if (ch.cats && ch.cats.length) tags.push(`<span class="tag">${esc(catAr(ch.cats[0]))}</span>`);
+  if (ch.proto === 'http') tags.push('<span class="tag http">تشغيل في التطبيق</span>');
+  if (showCountry) tags.push(`<span class="tag country">${esc(countryName(ch.code))}</span>`);
   return `
-    <li class="channel${active ? ' active' : ''}" data-id="${esc(ch.i)}">
-      <button class="channel-play" data-act="play" aria-label="تشغيل ${esc(ch.n)}">
+    <li class="channel${active ? ' active' : ''}" data-id="${esc(ch.id)}">
+      <button class="channel-play" data-act="play" aria-label="تشغيل ${esc(ch.name)}">
         <img class="channel-logo" loading="lazy" decoding="async" src="${esc(logoSrc(ch))}" onerror="${ONERR}" alt="">
         <span class="play-badge" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="18" height="18"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
         </span>
       </button>
       <div class="channel-info" data-act="play">
-        <p class="channel-name">${esc(ch.n)}</p>
+        <p class="channel-name">${esc(ch.name)}</p>
         <p class="channel-sub">${tags.join('')}</p>
       </div>
       <button class="icon-btn fav-btn${fav ? ' on' : ''}" data-act="fav" aria-label="المفضلة" aria-pressed="${fav}">
