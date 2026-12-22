@@ -5,14 +5,14 @@ import * as store from './store.js';
 import { player, enterFullscreen, exitFullscreen, isFullscreen } from './player.js';
 import { initWorldMap, worldMapSize } from './map.js';
 import { loadGuide, nowNext } from './epg.js';
-import { esc, debounce, toast, channelRow, emptyState, skeletonRows, logoSrc, flagImg, flagEmoji, hhmm } from './ui.js';
+import { esc, debounce, toast, channelRow, emptyState, skeletonRows, logoSrc, flagImg, flagEmoji, hhmm, qualityLabel } from './ui.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
 const state = {
   tab: 'countries', data: null, country: null, channels: [], currentList: [],
-  mapReady: false, epgTimer: null, epgChannel: null,
+  mapReady: false, epgTimer: null, epgChannel: null, verified: [], lastError: null,
 };
 
 /* ============ التنقل ============ */
@@ -26,6 +26,33 @@ function showTab(tab) {
   if (tab === 'recents') renderRecents();
   if (tab === 'search') setTimeout(() => $('#search-input').focus(), 120);
   window.scrollTo({ top: 0 });
+}
+
+/* ============ ترتيب حسب تجربة الشبكة ============ */
+function sortByScore(list) {
+  return list.slice().sort((x, y) => {
+    const d = store.scoreOf(y.id) - store.scoreOf(x.id);
+    if (d) return d;
+    return x.name.localeCompare(y.name, 'ar');
+  });
+}
+
+function renderVerified() {
+  const box = $('#verified-list');
+  if (!box) return;
+  if (!state.verified.length) { $('#verified-section').classList.add('hidden'); return; }
+  $('#verified-section').classList.remove('hidden');
+  box.innerHTML = state.verified.slice(0, 24).map((v) => `
+    <button class="vcard" data-id="${esc(v.i)}">
+      <img src="${esc(v.g || './icons/station-fallback.svg')}" alt="" loading="lazy" onerror="this.onerror=null;this.src='./icons/station-fallback.svg'">
+      <span>${esc(v.n)}</span>
+    </button>`).join('');
+  box.onclick = (ev) => {
+    const b = ev.target.closest('.vcard');
+    if (!b) return;
+    const ch = state.data.channels.find((c) => c.id === b.dataset.id);
+    if (ch) openPlayer(ch, state.data.byCountry.get(ch.code));
+  };
 }
 
 /* ============ الدول ============ */
@@ -52,8 +79,8 @@ function renderCountries() {
 function openCountry(code, name) {
   const chans = state.data.byCountry.get(code) || [];
   state.country = { code, name: name || countryName(code) };
-  state.channels = chans;
-  state.currentList = chans;
+  state.channels = sortByScore(chans);
+  state.currentList = state.channels;
   $('#channels-title').innerHTML = flagImg(code, 'flag small-flag') + ' <span>' + esc(state.country.name) + '</span>';
   $('#channels-count').textContent = chans.length ? `${chans.length} قناة — دوس على أي قناة تشغّلها` : '';
   renderChannels();
@@ -94,7 +121,7 @@ function bindList(box, list) {
 
 /* ============ المفضلة والآخر ============ */
 function renderFavorites() {
-  const list = store.getFavorites();
+  const list = sortByScore(store.getFavorites());
   const box = $('#favorites-list');
   if (!list.length) {
     box.innerHTML = emptyState('❤️', 'مفيش قنوات في المفضلة', 'دوس على القلب جنب أي قناة تفضل تلاقيها هنا.');
@@ -122,7 +149,7 @@ function wireSearch() {
     const q = input.value.trim();
     $('#search-clear').classList.toggle('hidden', !q);
     if (q.length < 2) { box.innerHTML = emptyState('🔎', 'اكتب اسم قناة', 'مثلًا: الجزيرة، BBC، MBC، Rotana'); return; }
-    const results = searchChannels(state.data, q);
+    const results = sortByScore(searchChannels(state.data, q));
     if (!results.length) { box.innerHTML = emptyState('🤷', 'مفيش نتايج', 'جرّب جزء من الاسم بالعربي أو الإنجليزي.'); return; }
     box.innerHTML = `<ul class="channel-list">${results.map((ch) => channelRow(ch, { showCountry: true, active: player.current && player.current.id === ch.id, fav: store.isFavorite(ch.id) })).join('')}</ul>`;
     bindList(box, results);
@@ -191,13 +218,35 @@ function setStatus(kind, text) {
   $('#ps-status-text').textContent = text;
 }
 
+function showError(d) {
+  const ov = $('#ps-overlay');
+  ov.style.display = 'grid';
+  const sp = $('#ps-spinner');
+  sp.className = 'ps-spinner err';
+  sp.innerHTML = '<span></span><p>' + esc(d.message || 'القناة مش شغالة دلوقتي.') + '</p>' +
+    '<button id="ps-retry-other" class="ps-btn-retry" type="button">جرّب قناة تانية</button>';
+  const btn = document.getElementById('ps-retry-other');
+  if (btn) btn.onclick = () => playNext();
+}
+
+function playNext() {
+  const list = state.currentList && state.currentList.length ? state.currentList : state.channels;
+  if (!list || !list.length) return;
+  const cur = player.current;
+  let i = cur ? list.findIndex((c) => c.id === cur.id) : -1;
+  i = (i + 1) % list.length;
+  const ch = list[i];
+  renderDetails(ch);
+  player.play(ch);
+}
+
 function showOverlay(mode, message) {
   const ov = $('#ps-overlay');
   const sp = $('#ps-spinner');
   if (!mode) { ov.style.display = 'none'; return; }
   ov.style.display = 'grid';
-  sp.className = 'ps-spinner' + (mode === 'error' ? ' err' : '');
-  sp.querySelector('p').textContent = message || '';
+  sp.className = 'ps-spinner';
+  sp.innerHTML = '<span></span><p>' + esc(message || '') + '</p>';
 }
 
 /* ============ دليل البرامج ============ */
@@ -287,12 +336,18 @@ function wirePlayer() {
     const d = ev.detail || {};
     if (d.state === 'loading') { setStatus('', 'بنجهّز'); showOverlay('loading', 'بنجهّز القناة…'); }
     else if (d.state === 'buffering') { setStatus('', 'بيحمّل'); showOverlay('loading', 'بيحمّل البث…'); }
-    else if (d.state === 'live') { setStatus('live', 'شغالة'); showOverlay(null); }
+    else if (d.state === 'live') {
+      setStatus('live', 'شغالة');
+      showOverlay(null);
+      if (player.current) store.markWorked(player.current.id);
+    }
     else if (d.state === 'paused') { setStatus('', 'متوقفة'); showOverlay(null); }
     else if (d.state === 'retry') { setStatus('', 'بيجرّب لينك تاني'); showOverlay('loading', 'بيجرّب مصدر تاني…'); }
     else if (d.state === 'error') {
       setStatus('err', 'مش شغالة');
-      showOverlay('error', d.message || 'القناة مش شغالة دلوقتي.');
+      state.lastError = d;
+      if (player.current) store.markFailed(player.current.id);
+      showError(d);
     }
   });
   document.addEventListener('keydown', (e) => {
@@ -346,6 +401,8 @@ async function boot() {
     $('#countries-list').innerHTML = emptyState('📡', 'مش قادر أحمّل قايمة القنوات', 'اتأكد من الإنترنت وجرّب تحديث الصفحة.');
     return;
   }
+  try { state.verified = await (await fetch('./data/verified.json')).json(); } catch (_) { state.verified = []; }
+  renderVerified();
   const total = state.data.channels.length;
   $('#countries-note').textContent = `${total} قناة شغالة في ${state.data.countries.length} دولة — كلها متجرّبة واحدة واحدة.`;
   renderCountries();

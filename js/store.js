@@ -1,6 +1,6 @@
 // تخزين محلي: المفضلة، آخر ما شاهدت، إعدادات
 import { STORE_KEY, RECENTS_MAX } from './config.js';
-const DEFAULTS = { favorites: [], recents: [], volume: 0.9, muted: false, lastTab: 'countries' };
+const DEFAULTS = { favorites: [], recents: [], volume: 0.9, muted: false, lastTab: 'countries', failed: {}, worked: {} };
 function read() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
@@ -29,3 +29,11 @@ export function setVolume(v) { state.volume = Math.min(1, Math.max(0, v)); write
 export function setMuted(m) { state.muted = !!m; write(); }
 export function setLastTab(t) { state.lastTab = t; write(); }
 export function getLastTab() { return state.lastTab; }
+export function markFailed(id) { if (!id) return; state.failed[id] = Date.now(); delete state.worked[id]; write(); }
+export function markWorked(id) { if (!id) return; state.worked[id] = Date.now(); delete state.failed[id]; write(); }
+export function scoreOf(id) {
+  if (state.worked[id]) return 2;
+  if (state.failed[id]) return 0;
+  return 1;
+}
+export function failedCount() { return Object.keys(state.failed).length; }

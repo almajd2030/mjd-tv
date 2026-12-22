@@ -60,7 +60,7 @@ async function attach(ch) {
   const url = (altIdx === 0 || !ch.alts[altIdx - 1]) ? ch.url : ch.alts[altIdx - 1];
   emit('status', { state: 'loading' });
   if (ch.proto === 'http' && location.protocol === 'https:' && !native()) {
-    emit('status', { state: 'error', message: 'القناة دي بثها غير مشفّر، والمتصفح بيمنع التشغيل من موقع https. افتحها من تطبيق التليفزيون.' });
+    emit('status', { state: 'error', kind: 'mixed', message: 'القناة دي بتشتغل في التطبيق بس — بثها غير مشفّر والمتصفح بيمنعه.' });
     return;
   }
   const isHls = /\.m3u8(\?|$)/i.test(url);
@@ -69,15 +69,21 @@ async function attach(ch) {
       const Hls = await loadHls();
       if (my !== token) return;
       if (Hls.isSupported()) {
-        hls = new Hls({ enableWorker: true, lowLatencyMode: false, maxBufferLength: 24, backBufferLength: 20, manifestLoadingTimeOut: 12000, manifestLoadingMaxRetry: 1, fragLoadingMaxRetry: 2 });
+        hls = new Hls({
+          enableWorker: true, lowLatencyMode: false,
+          maxBufferLength: 20, backBufferLength: 20,
+          startLevel: 0, capLevelToPlayerSize: true,
+          manifestLoadingTimeOut: 20000, manifestLoadingMaxRetry: 1,
+          levelLoadingTimeOut: 20000, fragLoadingTimeOut: 25000, fragLoadingMaxRetry: 2,
+        });
         hls.loadSource(url);
         hls.attachMedia(video);
         hls.on(Hls.Events.ERROR, (_e, data) => {
           if (!data.fatal) return;
-          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-            if (altIdx < ch.alts.length) { altIdx++; emit('status', { state: 'retry' }); attach(ch); return; }
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR && altIdx < ch.alts.length) {
+            altIdx++; emit('status', { state: 'retry' }); attach(ch); return;
           }
-          emit('status', { state: 'error', message: 'القناة مش راضية تشتغل دلوقتي. جرّب قناة تانية أو اضغط إعادة المحاولة.' });
+          emit('status', { state: 'error', ...classifyHls(data) });
         });
         return;
       }
@@ -151,7 +157,14 @@ video.addEventListener('canplay', () => emit('status', { state: 'live' }));
 video.addEventListener('error', () => {
   if (!current) return;
   if (altIdx < current.alts.length) { altIdx++; attach(current); return; }
-  emit('status', { state: 'error', message: 'تعذّر الاتصال بالقناة. جرّب قناة تانية.' });
+  const code = video.error ? video.error.code : 0;
+  const map = {
+    1: { kind: 'aborted', message: 'التشغيل اتوقف. جرّب تاني.' },
+    2: { kind: 'network', message: 'مش قادر أوصل للقناة — يمكن الشبكة بتحجبها.' },
+    3: { kind: 'codec', message: 'صيغة البث غير مدعومة على الجهاز ده.' },
+    4: { kind: 'unsupported', message: 'اللينك مش صالح للتشغيل.' },
+  };
+  emit('status', { state: 'error', code, ...(map[code] || { kind: 'unknown', message: 'القناة مش شغالة دلوقتي.' }) });
 });
 
 /* شاشة كاملة + تدوير أفقي */
