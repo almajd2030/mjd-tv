@@ -1,0 +1,169 @@
+// المشغّل: فيديو HLS واحد لكل التطبيق + شاشة كاملة + تشغيل في الخلفية
+import { addRecent, setVolume, setMuted, getState } from './store.js';
+import { FALLBACK_LOGO, countryName } from './config.js';
+
+const video = document.getElementById('video');
+video.preload = 'none';
+video.volume = getState().volume;
+video.muted = !!getState().muted;
+
+let current = null;
+let hls = null;
+let token = 0;
+let altIdx = 0;
+
+export const player = {
+  get current() { return current; },
+  get video() { return video; },
+  get playing() { return !!current && !video.paused; },
+  play, toggle, stop, setVolume: setVol, setMuted: setMute, retry: () => current && attach(current),
+};
+
+function emit(type, detail) { window.dispatchEvent(new CustomEvent('player:' + type, { detail })); }
+
+function loadHls() {
+  if (window.Hls) return Promise.resolve(window.Hls);
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = './vendor/hls.min.js';
+    s.onload = () => (window.Hls ? resolve(window.Hls) : reject(new Error('hls')));
+    s.onerror = () => reject(new Error('hls-load'));
+    document.head.appendChild(s);
+  });
+}
+
+function native() { return window.MJDNative || null; }
+
+function updateMediaSession(ch) {
+  if (!('mediaSession' in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: ch.name,
+      artist: countryName(ch.code),
+      album: 'تليفزيون محمود أبو المجد',
+      artwork: [{ src: ch.logo || FALLBACK_LOGO, sizes: '512x512', type: 'image/png' }],
+    });
+    navigator.mediaSession.setActionHandler('play', () => toggle());
+    navigator.mediaSession.setActionHandler('pause', () => toggle());
+    navigator.mediaSession.setActionHandler('stop', () => stop());
+  } catch (_) {}
+}
+
+function teardown() {
+  if (hls) { try { hls.destroy(); } catch (_) {} hls = null; }
+  try { video.removeAttribute('src'); video.load(); } catch (_) {}
+}
+
+async function attach(ch) {
+  const my = ++token;
+  teardown();
+  const url = (altIdx === 0 || !ch.alts[altIdx - 1]) ? ch.url : ch.alts[altIdx - 1];
+  emit('status', { state: 'loading' });
+  if (ch.proto === 'http' && location.protocol === 'https:' && !native()) {
+    emit('status', { state: 'error', message: 'القناة دي بثها غير مشفّر، والمتصفح بيمنع التشغيل من موقع https. افتحها من تطبيق التليفزيون.' });
+    return;
+  }
+  const isHls = /\.m3u8(\?|$)/i.test(url);
+  try {
+    if (isHls && !video.canPlayType('application/vnd.apple.mpegurl')) {
+      const Hls = await loadHls();
+      if (my !== token) return;
+      if (Hls.isSupported()) {
+        hls = new Hls({ enableWorker: true, lowLatencyMode: false, maxBufferLength: 24, backBufferLength: 20, manifestLoadingTimeOut: 12000, manifestLoadingMaxRetry: 1, fragLoadingMaxRetry: 2 });
+        hls.loadSource(url);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.ERROR, (_e, data) => {
+          if (!data.fatal) return;
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+            if (altIdx < ch.alts.length) { altIdx++; emit('status', { state: 'retry' }); attach(ch); return; }
+          }
+          emit('status', { state: 'error', message: 'القناة مش راضية تشتغل دلوقتي. جرّب قناة تانية أو اضغط إعادة المحاولة.' });
+        });
+        return;
+      }
+    }
+    video.src = url;
+  } catch (e) {
+    emit('status', { state: 'error', message: 'تعذّر تحميل مشغّل الفيديو.' });
+  }
+}
+
+async function play(ch) {
+  if (!ch || !ch.url) return;
+  const same = current && current.id === ch.id;
+  current = ch;
+  altIdx = 0;
+  if (!same) {
+    addRecent(ch);
+    updateMediaSession(ch);
+    emit('channel', ch);
+    await attach(ch);
+  }
+  try {
+    await video.play();
+  } catch (e) {
+    emit('status', { state: 'paused' });
+  }
+  sync();
+}
+
+function toggle() {
+  if (!current) return;
+  if (video.paused) video.play().catch(() => {});
+  else video.pause();
+}
+
+function stop() {
+  token++;
+  teardown();
+  current = null;
+  emit('channel', null);
+  if ('mediaSession' in navigator) { try { navigator.mediaSession.metadata = null; } catch (_) {} }
+}
+
+function setVol(v) {
+  video.volume = Math.min(1, Math.max(0, v));
+  if (video.volume > 0 && video.muted) video.muted = false;
+  setVolume(video.volume);
+  emit('volume', video.volume);
+}
+
+function setMute(m) {
+  video.muted = !!m;
+  setMuted(video.muted);
+  emit('volume', video.volume);
+}
+
+function sync() {
+  const playing = !!current && !video.paused;
+  if ('mediaSession' in navigator) { try { navigator.mediaSession.playbackState = playing ? 'playing' : 'paused'; } catch (_) {} }
+  try {
+    const n = native();
+    if (n) { if (playing && current) n.playing(current.name); else n.paused(); }
+  } catch (_) {}
+  emit('state', { playing, channel: current });
+}
+
+video.addEventListener('playing', () => { emit('status', { state: 'live' }); sync(); });
+video.addEventListener('pause', sync);
+video.addEventListener('waiting', () => emit('status', { state: 'buffering' }));
+video.addEventListener('canplay', () => emit('status', { state: 'live' }));
+video.addEventListener('error', () => {
+  if (!current) return;
+  if (altIdx < current.alts.length) { altIdx++; attach(current); return; }
+  emit('status', { state: 'error', message: 'تعذّر الاتصال بالقناة. جرّب قناة تانية.' });
+});
+
+/* شاشة كاملة + تدوير أفقي */
+export async function enterFullscreen(stageEl) {
+  try {
+    if (stageEl.requestFullscreen) await stageEl.requestFullscreen({ navigationUI: 'hide' });
+    else if (stageEl.webkitRequestFullscreen) stageEl.webkitRequestFullscreen();
+  } catch (_) {}
+  try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (_) {}
+}
+export async function exitFullscreen() {
+  try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (_) {}
+  try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (_) {}
+}
+export function isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }

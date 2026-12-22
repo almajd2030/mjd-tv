@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تليفزيون محمود أبو المجد</title>
+<meta name="description" content="تليفزيون محمود أبو المجد: قنوات العالم كلها — اختار الدولة وشاهد القناة بشاشة كاملة، مفضلة، بحث، وآخر ما شاهدت.">
+<meta name="theme-color" content="#0b0f1c">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="تليفزيون أبو المجد">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div id="app">
+
+  <header class="appbar">
+    <div class="brand">
+      <img src="./icons/logo-256.png" alt="" class="brand-logo">
+      <div class="brand-text">
+        <h1>تليفزيون محمود أبو المجد</h1>
+        <span>قنوات العالم كلها</span>
+      </div>
+    </div>
+    <button id="btn-install" class="btn-install hidden" type="button">تثبيت التطبيق</button>
+  </header>
+
+  <main id="views">
+
+    <section id="view-countries" class="view active">
+      <div class="view-head">
+        <h2>اختار الدولة</h2>
+        <input id="country-filter" type="search" placeholder="ابحث عن دولة" autocomplete="off">
+      </div>
+      <p id="countries-note" class="muted small"></p>
+      <div id="countries-list"></div>
+    </section>
+
+    <section id="view-map" class="view">
+      <div class="view-head"><h2>خريطة العالم</h2></div>
+      <p class="map-hint" id="map-hint">بتحمّل الخريطة…</p>
+      <div class="map-legend"><span class="dot"></span> الدول الملوّنة فيها قنوات — دوس عليها تشوفها</div>
+      <div id="world-map" class="map-canvas"></div>
+    </section>
+
+    <section id="view-channels" class="view">
+      <div class="view-head channels-head">
+        <button id="btn-back" class="icon-btn back" type="button" aria-label="رجوع">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="channels-title-wrap">
+          <h2 id="channels-title">القنوات</h2>
+          <p id="channels-count" class="muted"></p>
+        </div>
+      </div>
+      <div id="channels-list"></div>
+    </section>
+
+    <section id="view-search" class="view">
+      <div class="view-head"><h2>ابحث عن قناة</h2></div>
+      <div class="search-box">
+        <input id="search-input" type="search" placeholder="اسم القناة… (مثال: الجزيرة، BBC، MBC)" autocomplete="off" enterkeyhint="search">
+        <button id="search-clear" class="icon-btn hidden" type="button" aria-label="مسح">✕</button>
+      </div>
+      <div id="search-results"></div>
+    </section>
+
+    <section id="view-favorites" class="view">
+      <div class="view-head"><h2>المفضلة</h2></div>
+      <div id="favorites-list"></div>
+    </section>
+
+    <section id="view-recents" class="view">
+      <div class="view-head">
+        <h2>آخر ما شاهدت</h2>
+        <button id="clear-recents" class="text-btn" type="button">مسح الكل</button>
+      </div>
+      <div id="recents-list"></div>
+    </section>
+
+  </main>
+
+  <nav class="tabbar">
+    <button data-tab="countries" class="active" type="button">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>الدول</span>
+    </button>
+    <button data-tab="map" type="button">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 3l6 3 6-3v15l-6 3-6-3-6 3V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      <span>الخريطة</span>
+    </button>
+    <button data-tab="search" type="button">
+      <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>بحث</span>
+    </button>
+    <button data-tab="favorites" type="button">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 21s-7.5-4.6-9.3-9A5.4 5.4 0 0 1 12 6.3 5.4 5.4 0 0 1 21.3 12c-1.8 4.4-9.3 9-9.3 9z" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      <span>المفضلة</span>
+    </button>
+    <button data-tab="recents" type="button">
+      <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3.5 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>الأخير</span>
+    </button>
+  </nav>
+
+  <!-- شاشة المشاهدة -->
+  <div id="player-screen" class="player-screen">
+    <div class="ps-stage" id="ps-stage">
+      <video id="video" playsinline webkit-playsinline></video>
+
+      <div class="ps-top">
+        <button id="ps-back" class="icon-btn" type="button" aria-label="رجوع">
+          <svg viewBox="0 0 24 24" width="24" height="24"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="ps-title">
+          <h2 id="ps-name">—</h2>
+          <p id="ps-sub" class="muted"></p>
+        </div>
+        <span id="ps-status" class="ps-status"><i></i><span id="ps-status-text">جاهز</span></span>
+      </div>
+
+      <div id="ps-overlay" class="ps-overlay">
+        <div class="ps-spinner" id="ps-spinner"><span></span><p>بنجهّز القناة…</p></div>
+      </div>
+
+      <div class="ps-controls">
+        <button id="ps-play" class="ps-btn play" type="button" aria-label="تشغيل/إيقاف">
+          <svg class="ic-play" viewBox="0 0 24 24" width="26" height="26"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+          <svg class="ic-pause" viewBox="0 0 24 24" width="26" height="26"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>
+        </button>
+        <button id="ps-mute" class="ps-btn" type="button" aria-label="كتم">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <input id="ps-vol" class="vol" type="range" min="0" max="100" aria-label="الصوت">
+        <button id="ps-fav" class="ps-btn" type="button" aria-label="المفضلة">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 21s-7.5-4.6-9.3-9A5.4 5.4 0 0 1 12 6.3 5.4 5.4 0 0 1 21.3 12c-1.8 4.4-9.3 9-9.3 9z" fill="currentColor"/></svg>
+        </button>
+        <button id="ps-full" class="ps-btn" type="button" aria-label="شاشة كاملة">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <aside class="ps-details" id="ps-details">
+      <div class="dt-head">
+        <img id="dt-logo" alt="" onerror="this.onerror=null;this.src='./icons/station-fallback.svg'">
+        <div>
+          <h3 id="dt-name">—</h3>
+          <p id="dt-country" class="muted"></p>
+        </div>
+      </div>
+      <ul class="dt-meta" id="dt-meta"></ul>
+      <div class="dt-epg">
+        <h4>دلوقتي على القناة</h4>
+        <div id="epg-now" class="epg-now muted">بندوّر على دليل البرامج…</div>
+        <div id="epg-next" class="epg-next muted"></div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="toast" class="toast"></div>
+</div>
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>
