@@ -13,7 +13,7 @@ const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
 const state = {
   tab: 'countries', data: null, country: null, channels: [], currentList: [],
-  mapReady: false, epgTimer: null, epgChannel: null, verified: [], lastError: null,
+  mapReady: false, epgTimer: null, epgChannel: null, verified: [], lastError: null, onlyWorking: false,
 };
 
 /* ============ التنقل ============ */
@@ -91,14 +91,19 @@ function openCountry(code, name) {
 
 function renderChannels() {
   const box = $('#channels-list');
-  if (!state.channels.length) {
+  const list = state.onlyWorking ? state.channels.filter((c) => store.scoreOf(c.id) > 0) : state.channels;
+  if (state.onlyWorking && !list.length) {
+    box.innerHTML = emptyState('📡', 'مفيش قنوات متأكد إنها شغالة عندك', 'دوس تاني على «الشغالة عندي بس» تشوف كل القنوات.');
+    return;
+  }
+  if (!list.length) {
     box.innerHTML = emptyState('📺', 'مفيش قنوات متاحة في الدولة دي', 'القنوات اللي ليها لينك علني شغال بس هي اللي بتظهر.');
     return;
   }
-  box.innerHTML = `<ul class="channel-list">${state.channels.map((ch) => channelRow(ch, {
+  box.innerHTML = `<ul class="channel-list">${list.map((ch) => channelRow(ch, {
     active: player.current && player.current.id === ch.id, fav: store.isFavorite(ch.id),
   })).join('')}</ul>`;
-  bindList(box, state.channels);
+  bindList(box, list);
 }
 
 function bindList(box, list) {
@@ -381,6 +386,11 @@ function wireNav() {
   $('#countries-list').addEventListener('click', (ev) => {
     const card = ev.target.closest('.country-card');
     if (card) openCountry(card.dataset.code);
+  });
+  $('#btn-only-working').addEventListener('click', () => {
+    state.onlyWorking = !state.onlyWorking;
+    $('#btn-only-working').setAttribute('aria-pressed', String(state.onlyWorking));
+    renderChannels();
   });
   $('#clear-recents').addEventListener('click', () => { store.clearRecents(); renderRecents(); });
   window.addEventListener('hashchange', () => {
