@@ -5,6 +5,7 @@ import * as store from './store.js';
 import { player, enterFullscreen, exitFullscreen, isFullscreen } from './player.js';
 import { initWorldMap, worldMapSize } from './map.js';
 import { loadGuide, nowNext } from './epg.js';
+import { quietProbe } from './probe.js';
 import { esc, debounce, toast, channelRow, emptyState, skeletonRows, logoSrc, flagImg, flagEmoji, hhmm } from './ui.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -410,6 +411,13 @@ async function boot() {
   if (state.tab === 'recents') renderRecents();
   const m = /^#country=([A-Z]{2})$/.exec(location.hash);
   if (m) openCountry(m[1]);
+  // فحص هادي في الخلفية لأول 50 قناة على شبكة المستخدم (مرة كل 12 ساعة)
+  const qs0 = new URLSearchParams(location.search);
+  if (!qs0.get('noprobe')) {
+    const mine = state.data.byCountry.get('EG') || [];
+    const sample = (mine.length >= 12 ? mine : state.data.channels).slice(0, 50);
+    setTimeout(() => { quietProbe(sample, () => { store.setProbedAt(Date.now()); }); }, 4000);
+  }
   const qs = new URLSearchParams(location.search);
   const testId = qs.get('play');
   if (testId) {
