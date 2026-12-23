@@ -1,5 +1,5 @@
 // تليفزيون محمود أبو المجد — Service Worker
-const VERSION = 'mjd-tv-v1.0.0';
+const VERSION = 'mjd-tv-v1.1.0';
 const SHELL = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './js/app.js', './js/config.js', './js/data.js', './js/map.js', './js/player.js',
@@ -57,7 +57,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (url.origin === self.location.origin) {
-    if (/\/data\/|\/vendor\/|\/icons\/|styles\.css/.test(url.pathname)) { event.respondWith(cacheFirst(req, VERSION)); return; }
+    if (/\/vendor\/|\/icons\/|styles\.css/.test(url.pathname)) { event.respondWith(cacheFirst(req, VERSION)); return; }
+    if (/\/data\//.test(url.pathname)) { event.respondWith(networkFirst(req, VERSION)); return; }
     event.respondWith(networkFirst(req, VERSION));
     return;
   }
