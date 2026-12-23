@@ -11,6 +11,17 @@ let current = null;
 let hls = null;
 let token = 0;
 let altIdx = 0;
+let watchdog = null;
+
+function clearWatchdog() { if (watchdog) { clearTimeout(watchdog); watchdog = null; } }
+function armWatchdog(my, ch) {
+  clearWatchdog();
+  watchdog = setTimeout(() => {
+    if (my !== token) return;
+    if (video.currentTime > 0.5 && video.readyState >= 2) return;
+    emit('status', { state: 'error', kind: 'timeout', message: 'القناة مش بترد — السيرفر مش بيبعت صورة في الوقت.' });
+  }, 22000);
+}
 
 export const player = {
   get current() { return current; },
@@ -50,6 +61,7 @@ function updateMediaSession(ch) {
 }
 
 function teardown() {
+  clearWatchdog();
   if (hls) { try { hls.destroy(); } catch (_) {} hls = null; }
   try { video.removeAttribute('src'); video.load(); } catch (_) {}
 }
@@ -59,6 +71,7 @@ async function attach(ch) {
   teardown();
   const url = (altIdx === 0 || !ch.alts[altIdx - 1]) ? ch.url : ch.alts[altIdx - 1];
   emit('status', { state: 'loading' });
+  armWatchdog(my, ch);
   if (ch.proto === 'http' && location.protocol === 'https:' && !native()) {
     emit('status', { state: 'error', kind: 'mixed', message: 'القناة دي بتشتغل في التطبيق بس — بثها غير مشفّر والمتصفح بيمنعه.' });
     return;
@@ -150,7 +163,7 @@ function sync() {
   emit('state', { playing, channel: current });
 }
 
-video.addEventListener('playing', () => { emit('status', { state: 'live' }); sync(); });
+video.addEventListener('playing', () => { clearWatchdog(); emit('status', { state: 'live' }); sync(); });
 video.addEventListener('pause', sync);
 video.addEventListener('waiting', () => emit('status', { state: 'buffering' }));
 video.addEventListener('canplay', () => emit('status', { state: 'live' }));
