@@ -80,14 +80,14 @@ async function attach(ch) {
   }
   const isHls = /\.m3u8(\?|$)/i.test(url);
   try {
-    if (isHls && !video.canPlayType('application/vnd.apple.mpegurl')) {
-      const Hls = await loadHls();
+    if (isHls) {
+      const Hls = await loadHls().catch(() => null);
       if (my !== token) return;
-      if (Hls.isSupported()) {
+      if (Hls && Hls.isSupported()) {
         hls = new Hls({
           enableWorker: true, lowLatencyMode: false,
           maxBufferLength: 20, backBufferLength: 20,
-          startLevel: 0, capLevelToPlayerSize: true,
+          startLevel: -1, capLevelToPlayerSize: false,
           manifestLoadingTimeOut: 20000, manifestLoadingMaxRetry: 1,
           levelLoadingTimeOut: 20000, fragLoadingTimeOut: 25000, fragLoadingMaxRetry: 2,
         });
