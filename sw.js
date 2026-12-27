@@ -1,5 +1,5 @@
 // تليفزيون محمود أبو المجد — Service Worker
-const VERSION = 'mjd-tv-v1.2.0';
+const VERSION = 'mjd-tv-v1.2.1';
 const SHELL = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './js/app.js', './js/config.js', './js/data.js', './js/map.js', './js/player.js',
