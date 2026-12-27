@@ -23,7 +23,7 @@ export async function loadData() {
   }
   for (const list of byCountry.values()) list.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
   const searchIndex = channels.map((ch) => ({ ch, key: normalize(ch.name) }));
-  cache = { generated: raw.generated, channels, countries: raw.countries, byCountry, searchIndex };
+  cache = { generated: raw.generated, checked: raw.checked, channels, countries: raw.countries, byCountry, searchIndex };
   return cache;
 }
 export function searchChannels(data, q, limit = 120) {

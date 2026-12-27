@@ -415,7 +415,8 @@ async function boot() {
   try { state.verified = await (await fetch('./data/verified.json')).json(); } catch (_) { state.verified = []; }
   renderVerified();
   const total = state.data.channels.length;
-  $('#countries-note').textContent = `${total} قناة شغالة في ${state.data.countries.length} دولة — كلها متجرّبة واحدة واحدة.`;
+  const chk = (state.data.checked || '').slice(0, 10);
+  $('#countries-note').textContent = `${total} قناة شغالة في ${state.data.countries.length} دولة — كلها متجرّبة واحدة واحدة${chk ? `، آخر فحص ${chk}` : ''}.`;
   renderCountries();
   if (state.tab === 'favorites') renderFavorites();
   if (state.tab === 'recents') renderRecents();

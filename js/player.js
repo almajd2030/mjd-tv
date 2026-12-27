@@ -19,8 +19,10 @@ function armWatchdog(my, ch) {
   watchdog = setTimeout(() => {
     if (my !== token) return;
     if (video.currentTime > 0.5 && video.readyState >= 2) return;
-    emit('status', { state: 'error', kind: 'timeout', message: 'القناة مش بترد — السيرفر مش بيبعت صورة في الوقت.' });
-  }, 22000);
+    // جرّب اللينك البديل قبل ما نعلن الخطأ
+    if (altIdx < ch.alts.length) { altIdx++; emit('status', { state: 'retry' }); attach(ch); return; }
+    emit('status', { state: 'error', kind: 'timeout', message: 'القناة مش بترد — جرّب قناة تانية أو اضغط إعادة المحاولة.' });
+  }, 16000);
 }
 
 export const player = {
@@ -93,7 +95,7 @@ async function attach(ch) {
         hls.attachMedia(video);
         hls.on(Hls.Events.ERROR, (_e, data) => {
           if (!data.fatal) return;
-          if (data.type === Hls.ErrorTypes.NETWORK_ERROR && altIdx < ch.alts.length) {
+          if (altIdx < ch.alts.length && (data.type === Hls.ErrorTypes.NETWORK_ERROR || data.type === Hls.ErrorTypes.MEDIA_ERROR)) {
             altIdx++; emit('status', { state: 'retry' }); attach(ch); return;
           }
           emit('status', { state: 'error', ...classifyHls(data) });
